@@ -1,18 +1,18 @@
 import { EXERCISES, MUSCLES, ALTERNATIVES } from './exercises.js';
 
 const DAY = {
-  gkA: ['Ganzkörper A', 'squat bench row curlLying lateral pushdown calfStand crunch'],
-  gkB: ['Ganzkörper B', 'rdl pulldown incline legpress lateralCable curl reverse calfSeat'],
-  gkC: ['Ganzkörper C', 'hack chestpress chestrow thrust curlSeated lateral overhead curlIncline'],
+  gkA: ['Ganzkörper A', 'squat bench row curlSeated lateral overheadDumbbell calfStand crunch'],
+  gkB: ['Ganzkörper B', 'rdl pulldown incline legext lateralCable curlIncline reverse calfStand'],
+  gkC: ['Ganzkörper C', 'hack chestpress chestrow thrust curlSeated lateral overhead preacher'],
   // Bei 4 Tagen hat jeder Oberkörpertag einen Schwerpunkt, der am Anfang steht
-  okA: ['Oberkörper: Brust', 'bench incline row fly reverse lateral pushdown curl'],
+  okA: ['Oberkörper: Brust', 'bench incline row fly reverse lateral overheadDumbbell preacher'],
   okB: ['Oberkörper: Rücken', 'pullup chestrow ohp chestpress facepull lateralCable overhead curlIncline'],
-  ok: ['Oberkörper', 'bench row ohp pulldown lateral reverse pushdown curl'],
-  ukA: ['Unterkörper A', 'squat rdl legpress curlLying calfStand crunch'],
-  ukB: ['Unterkörper B', 'hack thrust legext curlSeated calfSeat legraise'],
-  pushA: ['Push A', 'bench ohp incline lateral pushdown'],
+  ok: ['Oberkörper', 'bench row ohp pulldown lateral reverse overheadDumbbell preacher'],
+  ukA: ['Unterkörper A', 'squat rdl legpress curlSeated calfStand crunch'],
+  ukB: ['Unterkörper B', 'hack thrust legext curlSeated calfStand legraise'],
+  pushA: ['Push A', 'bench ohp incline lateral overheadDumbbell'],
   pushB: ['Push B', 'incline chestpress lateralCable fly overhead'],
-  pullA: ['Pull A', 'pullup row reverse curl'],
+  pullA: ['Pull A', 'pullup row reverse preacher'],
   pullB: ['Pull B', 'pulldown chestrow facepull curlIncline'],
 };
 
@@ -27,12 +27,12 @@ export const SPLITS = {
 // Zielsätze pro Muskel und Woche (indirekte Sätze zählen halb) und Obergrenze pro Einheit
 export const LEVELS = {
   beginner: { name: 'Anfänger', target: 8, cap: 20 },
-  intermediate: { name: 'Fortgeschritten', target: 12, cap: 22 },
+  intermediate: { name: 'Fortgeschritten', target: 12, cap: 24 },
   advanced: { name: 'Erfahren', target: 16, cap: 26 },
 };
 
 export const WEEKS = 6; // 5 Aufbauwochen + 1 Deload
-const RIR = [3, 3, 2, 2, 1];
+const RIR = [3, 2, 2, 1, 1]; // 1 bis 2 RIR bringen etwa so viel wie Muskelversagen, bei weniger Ermüdung
 const MIN_SETS = 2, MAX_SETS = 4;
 const MAX_PER_SESSION = 11; // darüber bringen weitere Sätze für denselben Muskel kaum noch etwas
 

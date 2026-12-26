@@ -7,13 +7,15 @@ const basic = [low, mid], free = [mid, low], machine = [high, mid], light = [mid
 const c = (name, ranges, main, ...also) => ({ name, ranges, main, also, compound: true });
 const i = (name, ranges, main, ...also) => ({ name, ranges, main, also, compound: false });
 
+// Auswahl nach direkten Vergleichsstudien, Quellen im Recherche-Dokument:
+// Beinbeuger sitzend statt liegend, Waden mit gestrecktem Knie, Trizeps über Kopf, Beinstrecker für den Rectus femoris.
+// Hip Thrusts zählen nicht für den Beinbeuger, weil er davon kaum wächst.
 export const EXERCISES = {
   squat: c('Kniebeugen', basic, 'Quadrizeps', 'Gesäß'),
   hack: c('Hackenschmidt-Kniebeugen', machine, 'Quadrizeps', 'Gesäß'),
   legpress: c('Beinpresse', machine, 'Quadrizeps', 'Gesäß'),
-  split: c('Bulgarische Split Squats', free, 'Gesäß', 'Quadrizeps'),
   rdl: c('Rumänisches Kreuzheben', basic, 'Beinbeuger', 'Gesäß'),
-  thrust: c('Hip Thrusts', free, 'Gesäß', 'Beinbeuger'),
+  thrust: c('Hip Thrusts', free, 'Gesäß'),
   bench: c('Bankdrücken', basic, 'Brust', 'Trizeps'),
   incline: c('Schrägbankdrücken mit Kurzhanteln', free, 'Brust', 'Trizeps'),
   chestpress: c('Brustpresse', machine, 'Brust', 'Trizeps'),
@@ -24,25 +26,22 @@ export const EXERCISES = {
   chestrow: c('Brustgestütztes Rudern', free, 'Rücken', 'Bizeps', 'Hintere Schulter'),
   fly: i('Butterfly', machine, 'Brust'),
   legext: i('Beinstrecker', machine, 'Quadrizeps'),
-  curlLying: i('Beinbeuger liegend', machine, 'Beinbeuger'),
   curlSeated: i('Beinbeuger sitzend', machine, 'Beinbeuger'),
   lateral: i('Seitheben mit Kurzhanteln', light, 'Seitliche Schulter'),
   lateralCable: i('Seitheben am Kabelzug', light, 'Seitliche Schulter'),
   reverse: i('Reverse Butterfly', machine, 'Hintere Schulter'),
   facepull: i('Face Pulls', light, 'Hintere Schulter'),
-  curl: i('Bizepscurls mit Kurzhanteln', light, 'Bizeps'),
+  preacher: i('Scottcurls', light, 'Bizeps'),
   curlIncline: i('Schrägbankcurls', light, 'Bizeps'),
-  pushdown: i('Trizepsdrücken am Kabelzug', light, 'Trizeps'),
-  overhead: i('Trizepsstrecken über Kopf', light, 'Trizeps'),
+  overhead: i('Trizepsstrecken über Kopf am Kabelzug', light, 'Trizeps'),
   calfStand: i('Wadenheben stehend', machine, 'Waden'),
-  calfSeat: i('Wadenheben sitzend', machine, 'Waden'),
   crunch: i('Crunches am Kabelzug', light, 'Bauch'),
   legraise: i('Beinheben', light, 'Bauch'),
 
   // Austausch für den nächsten Zyklus, siehe ALTERNATIVES
   smithSquat: c('Kniebeugen an der Multipresse', free, 'Quadrizeps', 'Gesäß'),
   lunge: c('Ausfallschritte', free, 'Quadrizeps', 'Gesäß'),
-  hyper: c('Rückenstrecken auf der Schrägbank', free, 'Gesäß', 'Beinbeuger'),
+  thrustMachine: c('Hip Thrusts an der Maschine', free, 'Gesäß'),
   inclineSmith: c('Schrägbankdrücken an der Multipresse', free, 'Brust', 'Trizeps'),
   dips: c('Dips', free, 'Brust', 'Trizeps'),
   shoulderPress: c('Schulterpresse', machine, 'Seitliche Schulter', 'Trizeps'),
@@ -58,6 +57,7 @@ export const EXERCISES = {
   curlCable: i('Bizepscurls am Kabelzug', light, 'Bizeps'),
   french: i('French Press', light, 'Trizeps'),
   overheadDumbbell: i('Trizepsstrecken über Kopf mit Kurzhantel', light, 'Trizeps'),
+  overheadSingle: i('Einarmiges Trizepsstrecken über Kopf am Kabelzug', light, 'Trizeps'),
   calfPress: i('Wadenheben an der Beinpresse', machine, 'Waden'),
   crunchMachine: i('Bauchpresse', machine, 'Bauch'),
 };
@@ -65,8 +65,8 @@ export const EXERCISES = {
 // In jedem zweiten Zyklus ersetzt die Alternative das Original. Gleicher Zielmuskel und gleiche Mithelfer,
 // damit die Wochensätze stimmen. Kniebeugen, Bankdrücken, Kreuzheben und Klimmzüge bleiben immer im Plan.
 export const ALTERNATIVES = {
-  hack: 'smithSquat', legpress: 'lunge', thrust: 'hyper', incline: 'inclineSmith', chestpress: 'dips', ohp: 'shoulderPress',
+  hack: 'smithSquat', legpress: 'lunge', thrust: 'thrustMachine', incline: 'inclineSmith', chestpress: 'dips', ohp: 'shoulderPress',
   pulldown: 'pulldownClose', row: 'rowDumbbell', chestrow: 'tbar', fly: 'flyCable', lateral: 'lateralMachine', lateralCable: 'lateralIncline',
-  reverse: 'reverseCable', facepull: 'reverseDumbbell', curl: 'curlBar', curlIncline: 'curlCable', pushdown: 'french', overhead: 'overheadDumbbell',
+  reverse: 'reverseCable', facepull: 'reverseDumbbell', preacher: 'curlBar', curlIncline: 'curlCable', overheadDumbbell: 'french', overhead: 'overheadSingle',
   calfStand: 'calfPress', crunch: 'crunchMachine',
 };

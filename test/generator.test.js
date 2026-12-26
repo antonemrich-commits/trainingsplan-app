@@ -40,7 +40,7 @@ test('jeder Muskel erreicht in Aufbauwochen mindestens 4 Sätze (Minimaldosis)',
 test('RIR sinkt über den Zyklus, Deload hat weniger Sätze', () => {
   const sum = p => Object.values(p.volume).reduce((a, b) => a + b);
   const rir = [1, 2, 3, 4, 5].map(week => createPlan({ days: 4, week }).days[0].exercises[0].rir);
-  assert.deepEqual(rir, [3, 3, 2, 2, 1]);
+  assert.deepEqual(rir, [3, 2, 2, 1, 1]);
   for (const o of all.filter(o => o.week === 6)) assert.ok(sum(createPlan(o)) < 0.7 * sum(createPlan({ ...o, week: 5 })));
 });
 
@@ -59,9 +59,9 @@ test('kein Muskel bekommt mehr als 11 Sätze pro Einheit', () => {
   for (const o of all) for (const d of createPlan(o).days) for (const [m, v] of Object.entries(weeklyVolume([d]))) assert.ok(v <= 11, `${m} ${v} ${d.name}`);
 });
 
-test('bei 4 Tagen wiederholt sich keine Übung, der Schwerpunkt steht am Anfang', () => {
+test('bei 4 Tagen wiederholt sich am Oberkörper keine Übung, der Schwerpunkt steht am Anfang', () => {
   for (const level of Object.keys(LEVELS)) {
-    const { days } = createPlan({ days: 4, level }), ids = days.flatMap(d => d.exercises.map(e => e.id));
+    const { days } = createPlan({ days: 4, level }), ids = [days[0], days[2]].flatMap(d => d.exercises.map(e => e.id));
     assert.equal(new Set(ids).size, ids.length);
     assert.deepEqual([days[0], days[2]].map(d => d.exercises.slice(0, 2).map(e => e.main)), [['Brust', 'Brust'], ['Rücken', 'Rücken']]);
   }
@@ -78,4 +78,16 @@ test('neuer Zyklus tauscht Übungen, Grundübungen und Wochensätze bleiben', ()
     for (const id of ['squat', 'bench', 'rdl', 'pullup']) assert.equal(names(two).has(id), names(one).has(id));
     assert.deepEqual(names(createPlan({ ...o, cycle: 3 })), names(one));
   }
+});
+
+test('Übungsauswahl folgt den Vergleichsstudien', () => {
+  for (const o of all) {
+    const ids = createPlan(o).days.flatMap(d => d.exercises.map(e => e.id));
+    for (const id of ['curlSeated', 'calfStand', 'legext', 'incline']) assert.ok(ids.includes(id), `${id} ${JSON.stringify(o)}`);
+    assert.ok(ids.some(id => id.startsWith('overhead')));
+  }
+});
+
+test('Fortgeschrittene erreichen ab 4 Tagen mindestens 10 Sätze, außer Waden und Bauch', () => {
+  for (const days of [4, 5, 6]) for (const [m, v] of Object.entries(createPlan({ days }).volume)) if (!['Waden', 'Bauch'].includes(m)) assert.ok(v >= 10, `${m} ${v} bei ${days} Tagen`);
 });
