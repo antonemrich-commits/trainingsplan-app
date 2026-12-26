@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlan, SPLITS, LEVELS, WEEKS } from '../generator.js';
+import { EXERCISES } from '../exercises.js';
 
 const all = [];
 for (const days of Object.keys(SPLITS).map(Number)) for (const level of Object.keys(LEVELS)) for (let week = 1; week <= WEEKS; week++) all.push({ days, level, week });
@@ -45,4 +46,12 @@ test('RIR sinkt über den Zyklus, Deload hat weniger Sätze', () => {
 
 test('ungültige Eingaben werden abgelehnt', () => {
   for (const o of [{ days: 1 }, { days: 7 }, { days: 3, level: 'x' }, { days: 3, week: 7 }]) assert.throws(() => createPlan(o), RangeError);
+});
+
+test('Wiederholungen liegen in den drei Bereichen 5–8, 8–12 und 15–20', () => {
+  const reps = id => EXERCISES[id].reps.join('–');
+  assert.deepEqual(new Set(Object.keys(EXERCISES).map(reps)), new Set(['5–8', '8–12', '15–20']));
+  assert.equal(reps('squat'), '5–8');
+  assert.equal(reps('row'), '8–12');
+  assert.equal(reps('legpress'), '15–20');
 });

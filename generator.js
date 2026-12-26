@@ -48,7 +48,7 @@ function basePlan(dayCount, level) {
   const split = SPLITS[dayCount], { target, cap } = LEVELS[level] ?? {};
   if (!split || !target) throw new RangeError(`Ungültige Auswahl: ${dayCount} Tage, ${level}`);
   const days = split.days.map(([weekday, key]) => ({
-    weekday, name: DAY[key][0],
+    key, weekday, name: DAY[key][0],
     exercises: DAY[key][1].split(' ').map(id => ({ id, ...EXERCISES[id], sets: MIN_SETS })),
   }));
 
