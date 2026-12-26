@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { restore, setsFor, saveSets, finishDay, isDone, lastSets } from '../store.js';
+import { restore, setsFor, saveSets, switchRange, finishDay, isDone, lastSets } from '../store.js';
 import { createPlan } from '../generator.js';
 
 const tick = (s, day, kg = '60') => {
@@ -46,4 +46,25 @@ test('nach allen Tagen folgt die nächste Woche, nach Woche 6 ein neuer Zyklus',
   }
   assert.deepEqual([s.week, s.cycle, s.log.length], [1, 2, 12]);
   assert.equal(isDone(s, 'gkA'), false);
+});
+
+test('Deload zählt nicht als letztes Mal, Bereichswechsel behält erledigte Sätze', () => {
+  const s = restore({ days: 2, week: 5 }), day = createPlan(s).days[0], ex = day.exercises[0];
+  tick(s, day, '100'); finishDay(s, day.key);
+  s.week = 6;
+  const light = createPlan(s).days[0];
+  assert.equal(setsFor(s, day.key, light.exercises[0])[0].kg, '90');
+  tick(s, light, '90'); finishDay(s, day.key);
+  Object.assign(s, { week: 1, cycle: 2, done: {} });
+  assert.equal(lastSets(s, ex.id, day.key)[0].kg, '100');
+
+  const now = createPlan(s).days[0].exercises[0], sets = setsFor(s, day.key, now);
+  assert.deepEqual(now.reps, [8, 12]);
+  Object.assign(sets[0], { kg: '80', ok: true });
+  saveSets(s, day.key, now.id, sets);
+  switchRange(s, day.key, now);
+  const after = createPlan(s).days[0].exercises[0];
+  assert.deepEqual(after.reps, [5, 8]);
+  assert.equal(setsFor(s, day.key, after)[0].kg, '80');
+  assert.notEqual(setsFor(s, day.key, after)[1].kg, sets[1].kg);
 });

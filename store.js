@@ -1,6 +1,7 @@
-import { createPlan, SPLITS, LEVELS, WEEKS } from './generator.js';
+import { createPlan, rangeIndex, SPLITS, LEVELS, WEEKS } from './generator.js';
+import { suggest } from './progress.js';
 
-const START = { days: 4, level: 'intermediate', week: 1, cycle: 1, done: {}, drafts: {}, log: [] };
+const START = { days: 4, level: 'intermediate', week: 1, cycle: 1, ranges: {}, done: {}, drafts: {}, log: [] };
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 // Übernimmt nur gültige Werte, damit ein alter oder kaputter Speicherstand die App nie blockiert
@@ -10,6 +11,7 @@ export function restore(saved) {
   if (Object.hasOwn(LEVELS, s.level)) out.level = s.level;
   if (Number.isInteger(s.week) && s.week >= 1 && s.week <= WEEKS) out.week = s.week;
   if (Number.isInteger(s.cycle) && s.cycle >= 1) out.cycle = s.cycle;
+  if (isObject(s.ranges)) out.ranges = Object.fromEntries(Object.entries(s.ranges).filter(([, v]) => Number.isInteger(v) && v >= 0));
   if (isObject(s.done)) out.done = Object.fromEntries(Object.entries(s.done).filter(([, v]) => Array.isArray(v)));
   if (isObject(s.drafts)) out.drafts = s.drafts;
   if (Array.isArray(s.log)) out.log = s.log.filter(l => isObject(l) && isObject(l.sets));
@@ -20,23 +22,34 @@ export const isDone = (state, key) => (state.done[state.week] ?? []).includes(ke
 const draftId = (state, key) => `${state.week}-${key}`;
 const entryOf = (state, key) => state.log.find(l => l.cycle === state.cycle && l.week === state.week && l.key === key);
 
-// Letzte erledigten Sätze dieser Übung aus einem anderen Training
+// Letzte erledigte Sätze dieser Übung aus einem anderen Training. Deload-Wochen zählen nicht, sie sind absichtlich leichter.
 export function lastSets(state, id, key) {
   const current = entryOf(state, key);
-  return state.log.findLast(l => l !== current && l.sets[id]?.length)?.sets[id];
+  return state.log.findLast(l => l !== current && l.week !== WEEKS && l.sets[id]?.length)?.sets[id];
 }
 
-// Sätze einer Übung zum Eintragen: angefangene Eingaben, sonst Werte vom letzten Mal, sonst Vorgabe
+// Vorschläge für alle Sätze einer Übung
+export function suggestions(state, key, ex) {
+  const last = lastSets(state, ex.id, key), deload = state.week === WEEKS;
+  return Array.from({ length: ex.sets }, (_, i) => suggest(last?.[i] ?? last?.at(-1), { ...ex, deload }));
+}
+
+// Sätze einer Übung zum Eintragen: angefangene Eingaben, sonst schon Gespeichertes, sonst Vorschlag
 export function setsFor(state, key, ex) {
   const draft = state.drafts[draftId(state, key)]?.[ex.id];
   const logged = entryOf(state, key)?.sets[ex.id];
-  const last = lastSets(state, ex.id, key);
-  return Array.from({ length: ex.sets }, (_, i) => {
-    if (draft?.[i]) return draft[i];
-    if (logged?.[i]) return { ...logged[i], ok: true };
-    const l = last?.[i] ?? last?.at(-1);
-    return { kg: l?.kg ?? '', reps: l?.reps ?? String(ex.reps[0]), ok: false };
+  return suggestions(state, key, ex).map((s, i) => {
+    if (draft?.[i]) return { rir: String(ex.rir), ...draft[i] };
+    if (logged?.[i]) return { rir: String(ex.rir), ...logged[i], ok: true };
+    return { kg: s.kg, reps: String(s.reps), rir: String(ex.rir), ok: false };
   });
+}
+
+// Nächster Wiederholungsbereich der Übung. Abgehakte Sätze bleiben, offene bekommen einen neuen Vorschlag.
+export function switchRange(state, key, ex) {
+  state.ranges[ex.id] = (rangeIndex(ex, state.cycle, state.ranges[ex.id]) + 1) % ex.ranges.length;
+  const draft = state.drafts[draftId(state, key)];
+  if (draft?.[ex.id]) draft[ex.id] = draft[ex.id].map(s => (s?.ok ? s : null));
 }
 
 export function saveSets(state, key, id, sets) {
@@ -47,7 +60,7 @@ export function saveSets(state, key, id, sets) {
 export function finishDay(state, key, at = Date.now()) {
   const plan = createPlan(state), day = plan.days.find(d => d.key === key), sets = {};
   for (const ex of day.exercises) {
-    const ok = setsFor(state, key, ex).filter(s => s.ok).map(({ kg, reps }) => ({ kg, reps }));
+    const ok = setsFor(state, key, ex).filter(s => s.ok).map(({ kg, reps, rir }) => ({ kg, reps, rir }));
     if (ok.length) sets[ex.id] = ok;
   }
   if (!Object.keys(sets).length) return false;

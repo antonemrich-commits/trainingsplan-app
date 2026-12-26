@@ -32,6 +32,7 @@ export const LEVELS = {
 export const WEEKS = 6; // 5 Aufbauwochen + 1 Deload
 const RIR = [3, 3, 2, 2, 1];
 const MIN_SETS = 2, MAX_SETS = 4;
+const MAX_PER_SESSION = 11; // darüber bringen weitere Sätze für denselben Muskel kaum noch etwas
 
 export function weeklyVolume(days) {
   const v = Object.fromEntries(MUSCLES.map(m => [m, 0]));
@@ -66,20 +67,25 @@ function basePlan(dayCount, level) {
     // Ohne eigene Übung im Plan (z. B. Gesäß bei 2 Tagen) zählen die mittrainierenden Übungen
     const direct = days.some(d => d.exercises.some(e => e.main === m));
     const pick = days.filter(d => total(d) < cap)
-      .flatMap(d => d.exercises.filter(e => (direct ? e.main === m : e.also.includes(m)) && e.sets < MAX_SETS).map(e => ({ d, e })))
+      .flatMap(d => d.exercises.filter(e => (direct ? e.main === m : e.also.includes(m)) && e.sets < MAX_SETS && weeklyVolume([d])[m] < MAX_PER_SESSION).map(e => ({ d, e })))
       .sort((a, b) => a.e.sets - b.e.sets || total(a.d) - total(b.d))[0];
     if (pick) pick.e.sets++; else full.add(m);
   }
   return { split: split.name, days };
 }
 
-export function createPlan({ days, level = 'intermediate', week = 1 }) {
+// Welcher Wiederholungsbereich gilt: eigene Wahl, sonst Wechsel mit jedem Zyklus
+export const rangeIndex = (ex, cycle, choice) => (choice ?? cycle - 1) % ex.ranges.length;
+
+export function createPlan({ days, level = 'intermediate', week = 1, cycle = 1, ranges = {} }) {
   if (!Number.isInteger(week) || week < 1 || week > WEEKS) throw new RangeError(`Ungültige Woche: ${week}`);
   const plan = basePlan(days, level), deload = week === WEEKS;
   for (const d of plan.days) for (const e of d.exercises) {
     if (deload) e.sets = Math.ceil(e.sets / 2);
-    // Isolationsübungen ermüden weniger und dürfen näher ans Muskelversagen
-    e.rir = deload ? 4 : Math.max(1, RIR[week - 1] - (e.compound ? 0 : 1));
+    e.reps = e.ranges[rangeIndex(e, cycle, ranges[e.id])];
+    // Isolationsübungen ermüden weniger, leichte Gewichte brauchen mehr Anstrengung: beide näher ans Muskelversagen
+    e.rir = deload ? 4 : Math.max(1, RIR[week - 1] - (e.compound && e.reps[0] < 15 ? 0 : 1));
+    e.rest = e.compound ? '2–3 min' : '1–2 min';
   }
   return { ...plan, level, week, deload, volume: weeklyVolume(plan.days) };
 }

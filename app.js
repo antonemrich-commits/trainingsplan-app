@@ -1,5 +1,5 @@
 import { createPlan, SPLITS, LEVELS, WEEKS } from './generator.js';
-import { restore, isDone, lastSets, setsFor, saveSets, finishDay } from './store.js';
+import { restore, isDone, lastSets, suggestions, setsFor, saveSets, switchRange, finishDay } from './store.js';
 
 const $ = id => document.getElementById(id), KEY = 'trainingsplan-v1';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -34,14 +34,20 @@ function home(plan) {
       ${isDone(state, d.key) ? '<span class="tag done">Erledigt</span>' : d === next ? '<span class="tag next">Starten</span>' : ''}</button>`).join('')}</main>`;
 }
 
-function workout(day) {
+function workout(day, plan) {
+  const field = (e, n, f, value, label, mode, max) =>
+    `<input id="${f}-${e.id}-${n}" data-f="${f}" inputmode="${mode}" autocomplete="off" maxlength="${max}" value="${esc(value)}" placeholder="–" aria-label="${e.name}, Satz ${n + 1}, ${label}">`;
   const list = day.exercises.map((e, i) => {
-    const last = lastSets(state, e.id, day.key);
+    const last = lastSets(state, e.id, day.key), change = suggestions(state, day.key, e)[0].change;
+    const hint = plan.deload ? 'Deload: bewusst leichter.' : change > 0 ? 'Vorschlag: mehr Gewicht.' : change < 0 ? 'Vorschlag: weniger Gewicht.' : '';
+    const lastText = last?.map(s => esc(`${s.kg ? `${s.kg} kg × ` : ''}${s.reps}${s.rir ? ` (RIR ${s.rir})` : ''}`)).join(', ');
     return `<article><h2>${i + 1}. ${e.name}</h2>
-      <p class="goal"><b>${setWord(e.sets)}</b> mit <b>${reps(e)}</b> Wdh., <b>RIR ${e.rir}</b>${last ? `<br>Letztes Mal: ${last.map(s => esc(s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} Wdh.`)).join(', ')}` : ''}</p>
+      <p class="goal"><b>${setWord(e.sets)}</b>, <b>RIR ${e.rir}</b>, ${e.rest} Pause</p>
+      <button type="button" class="range" data-range="${e.id}" aria-label="${e.name}: ${reps(e)} Wiederholungen, Bereich wechseln"><b>${reps(e)} Wdh.</b> ändern</button>
+      ${last ? `<p class="goal">Letztes Mal: ${lastText}${hint && `<br><b>${hint}</b>`}</p>` : ''}
+      <div class="set heads"><span></span><span>kg</span><span>Wdh.</span><span>RIR</span><span></span></div>
       ${setsFor(state, day.key, e).map((s, n) => `<div class="set" data-ex="${e.id}" data-n="${n}"><span class="n">${n + 1}</span>
-        <label class="box"><input id="kg-${e.id}-${n}" data-f="kg" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(s.kg)}" placeholder="–" aria-label="${e.name}, Satz ${n + 1}, Gewicht">kg</label>
-        <label class="box"><input id="reps-${e.id}-${n}" data-f="reps" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(s.reps)}" aria-label="${e.name}, Satz ${n + 1}, Wiederholungen">Wdh.</label>
+        ${field(e, n, 'kg', s.kg, 'Gewicht in kg', 'decimal', 6)}${field(e, n, 'reps', s.reps, 'Wiederholungen', 'numeric', 3)}${field(e, n, 'rir', s.rir, 'geschätzte RIR', 'numeric', 2)}
         <button type="button" class="ok" aria-pressed="${s.ok}" aria-label="${e.name}, Satz ${n + 1} erledigt"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7"/></svg></button></div>`).join('')}</article>`;
   }).join('');
   return `<header><button type="button" class="back" data-go="home">‹ Zurück</button><h1>${day.name}</h1><p class="sub" id="count"></p></header>
@@ -55,7 +61,7 @@ function planView(plan) {
     ${seg('days', 'Trainingstage pro Woche', Object.keys(SPLITS).map(d => [d, d]))}
     ${seg('level', 'Trainingserfahrung', Object.entries(LEVELS).map(([k, l]) => [k, l.name]))}
     ${seg('week', 'Woche', Array.from({ length: WEEKS }, (_, i) => [i + 1, i + 1 === WEEKS ? 'Deload' : i + 1]))}
-    <p class="note">RIR heißt: So viele Wiederholungen hättest du am Satzende noch geschafft. Der Wert sinkt bis Woche 5, Woche 6 ist ein leichterer Deload.</p>
+    <p class="note">RIR heißt: So viele Wiederholungen hättest du am Satzende noch geschafft. Der Wert sinkt bis Woche 5. Woche 6 ist ein Deload mit halb so vielen Sätzen und etwa 10 % weniger Gewicht. Im nächsten Zyklus wechseln die Wiederholungsbereiche.</p>
     ${plan.days.map(d => `<section><h2>${d.weekday}: ${d.name}</h2><ol>${d.exercises.map((e, i) => `<li><b>${i + 1}. ${e.name}</b><span>${setWord(e.sets)}, ${reps(e)} Wdh., RIR ${e.rir}</span></li>`).join('')}</ol></section>`).join('')}</main>`;
 }
 
@@ -69,7 +75,7 @@ function updateCount() {
 
 function render() {
   const plan = createPlan(state), day = view === 'workout' && plan.days.find(d => d.key === open);
-  $('view').innerHTML = day ? workout(day) : view === 'plan' ? planView(plan) : home(plan);
+  $('view').innerHTML = day ? workout(day, plan) : view === 'plan' ? planView(plan) : home(plan);
   $('tabs').hidden = Boolean(day);
   for (const b of $('tabs').children) b.toggleAttribute('aria-current', false), b.dataset.go === view && b.setAttribute('aria-current', 'page');
   if (day) updateCount();
@@ -96,6 +102,11 @@ document.addEventListener('click', ev => {
     state[b.dataset.set] = b.dataset.set === 'level' ? b.dataset.v : Number(b.dataset.v);
     save(); render();
     document.querySelector(`[data-set="${b.dataset.set}"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
+  } else if (b.dataset.range) {
+    const day = currentDay();
+    switchRange(state, day.key, day.exercises.find(e => e.id === b.dataset.range));
+    save(); render();
+    document.querySelector(`[data-range="${b.dataset.range}"]`).focus({ preventScroll: true });
   } else if (b.classList.contains('ok')) b.setAttribute('aria-pressed', changeSet(b.closest('.set'), s => ({ ok: !s.ok })).ok);
   else if (b.id === 'finish' && finishDay(state, open)) { save(); go('home'); }
 });

@@ -1,10 +1,11 @@
 // Übungskatalog: main = Zielmuskel (zählt 1 Satz), also = mittrainiert (zählt je 0,5 Satz)
 export const MUSCLES = ['Brust', 'Rücken', 'Seitliche Schulter', 'Hintere Schulter', 'Bizeps', 'Trizeps', 'Quadrizeps', 'Beinbeuger', 'Gesäß', 'Waden', 'Bauch'];
 
-// Wiederholungsbereiche: schwere Grundübung, übrige freie Übungen und Kabelzug, Maschine
-const basic = [5, 8], free = [8, 12], machine = [15, 20];
-const c = (name, reps, main, ...also) => ({ name, reps, main, also, compound: true });
-const i = (name, reps, main, ...also) => ({ name, reps, main, also, compound: false });
+// Wiederholungsbereiche je Übungsart. Der erste gilt im ersten Zyklus, danach wird gewechselt.
+const low = [5, 8], mid = [8, 12], high = [15, 20];
+const basic = [low, mid], free = [mid, low], machine = [high, mid], light = [mid, high];
+const c = (name, ranges, main, ...also) => ({ name, ranges, main, also, compound: true });
+const i = (name, ranges, main, ...also) => ({ name, ranges, main, also, compound: false });
 
 export const EXERCISES = {
   squat: c('Kniebeugen', basic, 'Quadrizeps', 'Gesäß'),
@@ -25,15 +26,15 @@ export const EXERCISES = {
   legext: i('Beinstrecker', machine, 'Quadrizeps'),
   curlLying: i('Beinbeuger liegend', machine, 'Beinbeuger'),
   curlSeated: i('Beinbeuger sitzend', machine, 'Beinbeuger'),
-  lateral: i('Seitheben mit Kurzhanteln', free, 'Seitliche Schulter'),
-  lateralCable: i('Seitheben am Kabelzug', free, 'Seitliche Schulter'),
+  lateral: i('Seitheben mit Kurzhanteln', light, 'Seitliche Schulter'),
+  lateralCable: i('Seitheben am Kabelzug', light, 'Seitliche Schulter'),
   reverse: i('Reverse Butterfly', machine, 'Hintere Schulter'),
-  curl: i('Bizepscurls mit Kurzhanteln', free, 'Bizeps'),
-  curlIncline: i('Schrägbankcurls', free, 'Bizeps'),
-  pushdown: i('Trizepsdrücken am Kabelzug', free, 'Trizeps'),
-  overhead: i('Trizepsstrecken über Kopf', free, 'Trizeps'),
+  curl: i('Bizepscurls mit Kurzhanteln', light, 'Bizeps'),
+  curlIncline: i('Schrägbankcurls', light, 'Bizeps'),
+  pushdown: i('Trizepsdrücken am Kabelzug', light, 'Trizeps'),
+  overhead: i('Trizepsstrecken über Kopf', light, 'Trizeps'),
   calfStand: i('Wadenheben stehend', machine, 'Waden'),
   calfSeat: i('Wadenheben sitzend', machine, 'Waden'),
-  crunch: i('Crunches am Kabelzug', free, 'Bauch'),
-  legraise: i('Beinheben', free, 'Bauch'),
+  crunch: i('Crunches am Kabelzug', light, 'Bauch'),
+  legraise: i('Beinheben', light, 'Bauch'),
 };

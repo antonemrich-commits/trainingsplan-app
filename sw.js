@@ -1,6 +1,6 @@
 // Offline-Modus: erst Netz (damit Updates sofort ankommen), sonst Zwischenspeicher
-const CACHE = 'trainingsplan-1';
-const FILES = ['./', 'style.css', 'app.js', 'store.js', 'generator.js', 'exercises.js', 'manifest.webmanifest', 'icons/icon-180.png',
+const CACHE = 'trainingsplan-2';
+const FILES = ['./', 'style.css', 'app.js', 'store.js', 'progress.js', 'generator.js', 'exercises.js', 'manifest.webmanifest', 'icons/icon-180.png',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'];
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });

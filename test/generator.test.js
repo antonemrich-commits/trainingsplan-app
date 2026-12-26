@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlan, SPLITS, LEVELS, WEEKS } from '../generator.js';
+import { createPlan, weeklyVolume, SPLITS, LEVELS, WEEKS } from '../generator.js';
 import { EXERCISES } from '../exercises.js';
 
 const all = [];
@@ -48,10 +48,13 @@ test('ungültige Eingaben werden abgelehnt', () => {
   for (const o of [{ days: 1 }, { days: 7 }, { days: 3, level: 'x' }, { days: 3, week: 7 }]) assert.throws(() => createPlan(o), RangeError);
 });
 
-test('Wiederholungen liegen in den drei Bereichen 5–8, 8–12 und 15–20', () => {
-  const reps = id => EXERCISES[id].reps.join('–');
-  assert.deepEqual(new Set(Object.keys(EXERCISES).map(reps)), new Set(['5–8', '8–12', '15–20']));
-  assert.equal(reps('squat'), '5–8');
-  assert.equal(reps('row'), '8–12');
-  assert.equal(reps('legpress'), '15–20');
+test('Wiederholungsbereiche wechseln je Zyklus und lassen sich selbst wählen', () => {
+  const bench = o => createPlan({ days: 4, ...o }).days[0].exercises.find(e => e.id === 'bench').reps.join('–');
+  assert.deepEqual([1, 2, 3].map(cycle => bench({ cycle })), ['5–8', '8–12', '5–8']);
+  assert.equal(bench({ ranges: { bench: 1 } }), '8–12');
+  for (const e of Object.values(EXERCISES)) for (const r of e.ranges) assert.ok(['5–8', '8–12', '15–20'].includes(r.join('–')));
+});
+
+test('kein Muskel bekommt mehr als 11 Sätze pro Einheit', () => {
+  for (const o of all) for (const d of createPlan(o).days) for (const [m, v] of Object.entries(weeklyVolume([d]))) assert.ok(v <= 11, `${m} ${v} ${d.name}`);
 });
