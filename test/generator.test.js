@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlan, weeklyVolume, SPLITS, LEVELS, WEEKS } from '../generator.js';
-import { EXERCISES, ALTERNATIVES } from '../exercises.js';
+import { createPlan, weeklyVolume, SPLITS, LEVELS, WEEKS, optionsFor } from '../generator.js';
+import { EXERCISES, ALTERNATIVES, GROUPS } from '../exercises.js';
 
 const all = [];
 for (const days of Object.keys(SPLITS).map(Number)) for (const level of Object.keys(LEVELS)) for (let week = 1; week <= WEEKS; week++) all.push({ days, level, week });
@@ -90,4 +90,29 @@ test('Übungsauswahl folgt den Vergleichsstudien', () => {
 
 test('Fortgeschrittene erreichen ab 4 Tagen mindestens 10 Sätze, außer Waden und Bauch', () => {
   for (const days of [4, 5, 6]) for (const [m, v] of Object.entries(createPlan({ days }).volume)) if (!['Waden', 'Bauch'].includes(m)) assert.ok(v >= 10, `${m} ${v} bei ${days} Tagen`);
+});
+
+test('jede Übung hat mindestens zwei Tauschübungen für dieselben Muskeln', () => {
+  assert.deepEqual(GROUPS.flat().sort(), Object.keys(EXERCISES).sort());
+  for (const g of GROUPS) for (const id of g) for (const k of ['main', 'also', 'compound']) assert.deepEqual(EXERCISES[id][k], EXERCISES[g[0]][k], id);
+  for (const o of all) for (const cycle of [1, 2]) {
+    const plan = createPlan({ ...o, cycle });
+    for (const d of plan.days) for (const e of d.exercises) {
+      const options = optionsFor(d, e);
+      assert.ok(options.length >= 2, `${e.id} ${JSON.stringify(o)}`);
+      for (const id of options) {
+        const after = createPlan({ ...o, cycle, swaps: { [`${d.key}-${e.slot}`]: id } });
+        assert.equal(after.days.find(x => x.key === d.key).exercises.find(x => x.slot === e.slot).id, id);
+        assert.deepEqual(after.volume, plan.volume);
+      }
+    }
+  }
+});
+
+test('eine Übung steht nie doppelt an einem Tag', () => {
+  const ids = createPlan({ days: 4, swaps: { 'okA-lateral': 'lateralCable', 'okB-pullup': 'chinup', 'okB-chestrow': 'kaputt' } }).days.map(d => d.exercises.map(e => e.id));
+  for (const list of ids) assert.equal(new Set(list).size, list.length);
+  assert.ok(ids[0].includes('lateralCable') && ids[2].includes('chinup') && ids[2].includes('chestrow'));
+  const gkA = createPlan({ days: 2, swaps: { 'gkA-squat': 'dips' } }).days[0].exercises[0];
+  assert.equal(gkA.id, 'squat');
 });

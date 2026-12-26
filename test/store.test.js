@@ -71,9 +71,9 @@ test('Deload zählt nicht als letztes Mal, Bereichswechsel behält erledigte Sä
 
 test('getauschte Übung gilt bis zum Zyklusende und lässt sich zurücktauschen', () => {
   const s = restore({ days: 2, week: 6 }), row = () => createPlan(s).days[0].exercises.find(e => e.slot === 'row');
-  swapExercise(s, row());
-  assert.equal(row().id, 'rowDumbbell');
-  swapExercise(s, row());
+  swapExercise(s, 'gkA', 'row', 'tbar');
+  assert.equal(row().id, 'tbar');
+  swapExercise(s, 'gkA', 'row', 'row');
   assert.equal(row().id, 'row');
   for (const d of createPlan(s).days) { tick(s, d); finishDay(s, d.key); }
   assert.deepEqual([s.cycle, s.swaps, s.ranges], [2, {}, {}]);
@@ -83,7 +83,21 @@ test('getauschte Übung gilt bis zum Zyklusende und lässt sich zurücktauschen'
 test('nach dem Tauschen gehen abgehakte Sätze nicht verloren', () => {
   const s = restore({}), day = createPlan(s).days[0], incline = day.exercises.find(e => e.id === 'incline');
   saveSets(s, day.key, 'incline', setsFor(s, day.key, incline).map(x => ({ ...x, kg: '20', ok: true })));
-  swapExercise(s, incline);
+  swapExercise(s, day.key, 'incline', 'inclineBar');
   assert.ok(finishDay(s, day.key));
   assert.equal(s.log[0].sets.incline[0].kg, '20');
+});
+
+test('Tausch nach dem Training behält die gespeicherten Sätze der alten Übung', () => {
+  const s = restore({}), day = createPlan(s).days[0];
+  tick(s, day); finishDay(s, day.key);
+  swapExercise(s, day.key, 'bench', 'dips');
+  tick(s, createPlan(s).days[0], '10'); finishDay(s, day.key);
+  assert.deepEqual([s.log[0].sets.bench[0].kg, s.log[0].sets.dips[0].kg], ['60', '10']);
+});
+
+test('alter Speicherstand: Ja/Nein-Tausch bleibt erhalten', () => {
+  const ids = s => createPlan(restore(s)).days.flatMap(d => d.exercises.map(e => e.id));
+  assert.ok(ids({ swaps: { incline: true } }).includes('inclineSmith'));
+  assert.ok(ids({ cycle: 2, swaps: { incline: false } }).includes('incline'));
 });

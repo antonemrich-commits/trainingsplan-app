@@ -1,4 +1,4 @@
-import { EXERCISES, MUSCLES, ALTERNATIVES } from './exercises.js';
+import { EXERCISES, MUSCLES, ALTERNATIVES, GROUPS } from './exercises.js';
 
 const DAY = {
   gkA: ['Ganzkörper A', 'squat bench row curlSeated lateral overheadDumbbell calfStand crunch'],
@@ -15,6 +15,9 @@ const DAY = {
   pullA: ['Pull A', 'pullup row reverse preacher'],
   pullB: ['Pull B', 'pulldown chestrow facepull curlIncline'],
 };
+
+// Trainingstage, an denen ein Platz vorkommt
+export const daysWith = slot => Object.keys(DAY).filter(k => DAY[k][1].split(' ').includes(slot));
 
 export const SPLITS = {
   2: { name: 'Ganzkörper', days: [['Mo', 'gkA'], ['Do', 'gkB']] },
@@ -79,14 +82,30 @@ function basePlan(dayCount, level) {
 // Welcher Wiederholungsbereich gilt: eigene Wahl, sonst Wechsel mit jedem Zyklus
 export const rangeIndex = (ex, cycle, choice) => (choice ?? cycle - 1) % ex.ranges.length;
 
+// Setzt eine Übung auf ihren Platz im Plan. slot ist der feste Platz, id die Übung, die gerade dort steht.
+const place = (e, id) => Object.assign(e, EXERCISES[id], { id });
+
+// Mögliche Tauschübungen, ohne die Übungen, die an dem Tag schon vorkommen
+export const optionsFor = (day, ex) => GROUPS.find(g => g.includes(ex.slot)).filter(id => !day.exercises.some(e => e.id === id));
+
+// swaps: eigene Wahl je Trainingstag und Platz, z. B. { 'okA-bench': 'dips' }
+function fillSlots(day, cycle, swaps) {
+  const standard = e => (cycle % 2 === 0 && ALTERNATIVES[e.slot]) || e.slot;
+  for (const e of day.exercises) {
+    e.slot = e.id;
+    const choice = swaps[`${day.key}-${e.slot}`];
+    place(e, GROUPS.find(g => g.includes(e.slot)).includes(choice) ? choice : standard(e));
+  }
+  // Nach einem Wechsel der Trainingserfahrung kann eine Wahl doppelt vorkommen, dann gilt wieder der Plan
+  const twice = e => e.id !== standard(e) && day.exercises.some(x => x !== e && x.id === e.id);
+  for (let e; (e = day.exercises.find(twice));) place(e, standard(e));
+}
+
 export function createPlan({ days, level = 'intermediate', week = 1, cycle = 1, ranges = {}, swaps = {} }) {
   if (!Number.isInteger(week) || week < 1 || week > WEEKS) throw new RangeError(`Ungültige Woche: ${week}`);
   const plan = basePlan(days, level), deload = week === WEEKS;
+  for (const d of plan.days) fillSlots(d, cycle, swaps);
   for (const d of plan.days) for (const e of d.exercises) {
-    // slot ist der feste Platz im Plan, id die Übung, die dort in diesem Zyklus steht
-    e.slot = e.id;
-    e.swappable = Object.hasOwn(ALTERNATIVES, e.slot);
-    if (e.swappable && (swaps[e.slot] ?? cycle % 2 === 0)) Object.assign(e, EXERCISES[ALTERNATIVES[e.slot]], { id: ALTERNATIVES[e.slot] });
     if (deload) e.sets = Math.ceil(e.sets / 2);
     e.reps = e.ranges[rangeIndex(e, cycle, ranges[e.id])];
     // Isolationsübungen ermüden weniger, leichte Gewichte brauchen mehr Anstrengung: beide näher ans Muskelversagen

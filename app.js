@@ -1,5 +1,6 @@
-import { createPlan, SPLITS, LEVELS, WEEKS } from './generator.js';
-import { restore, isDone, lastSets, suggestions, setsFor, saveSets, switchRange, swapExercise, finishDay } from './store.js';
+import { EXERCISES } from './exercises.js';
+import { createPlan, optionsFor, SPLITS, LEVELS, WEEKS } from './generator.js';
+import { restore, isDone, lastSets, suggestions, setsFor, saveSets, switchRange, swapExercise, swappedSets, finishDay } from './store.js';
 
 const $ = id => document.getElementById(id), KEY = 'trainingsplan-v1';
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -9,7 +10,7 @@ const setWord = n => `${n} ${n === 1 ? 'Satz' : 'Sätze'}`;
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* ohne Speicher gelten die Startwerte */ }
 const state = restore(saved);
-let view = 'home', open = null;
+let view = 'home', open = null, swapping = null; // swapping: Platz, für den gerade Tauschübungen offen sind
 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* läuft dann nur bis zum Schließen */ } };
 
@@ -34,6 +35,13 @@ function home(plan) {
       ${isDone(state, d.key) ? '<span class="tag done">Erledigt</span>' : d === next ? '<span class="tag next">Starten</span>' : ''}</button>`).join('')}</main>`;
 }
 
+// Vorschläge zum Tauschen, direkt unter der Übung
+function swapList(day, e) {
+  return `<div class="swap"><p>Trainiert auch: <b>${[e.main, ...e.also].join(', ')}</b></p>
+    ${optionsFor(day, e).map(id => `<button type="button" data-pick="${id}">${EXERCISES[id].name}${id === e.slot ? '<small>aus deinem Plan</small>' : ''}</button>`).join('')}
+    <p>Gilt für „${day.name}“ bis zum Ende dieses Zyklus. Erledigte Sätze bleiben gespeichert.</p></div>`;
+}
+
 function workout(day, plan) {
   const field = (e, n, f, value, label, mode, max) =>
     `<input id="${f}-${e.id}-${n}" data-f="${f}" inputmode="${mode}" autocomplete="off" maxlength="${max}" value="${esc(value)}" placeholder="–" aria-label="${e.name}, Satz ${n + 1}, ${label}">`;
@@ -43,15 +51,17 @@ function workout(day, plan) {
     const lastText = last?.map(s => esc(`${s.kg ? `${s.kg} kg × ` : ''}${s.reps}${s.rir ? ` (RIR ${s.rir})` : ''}`)).join(', ');
     return `<article><h2>${i + 1}. ${e.name}</h2>
       <p class="goal"><b>${setWord(e.sets)}</b>, <b>RIR ${e.rir}</b>, ${e.rest} Pause</p>
-      <div class="tools"><button type="button" class="range" data-range="${e.id}" aria-label="${e.name}: ${reps(e)} Wiederholungen, Bereich wechseln"><b>${reps(e)} Wdh.</b> ändern</button>${e.swappable ? `<button type="button" class="range" data-swap="${e.slot}" aria-label="${e.name} gegen eine andere Übung tauschen">Übung tauschen</button>` : ''}</div>
+      <div class="tools"><button type="button" class="range" data-range="${e.id}" aria-label="${e.name}: ${reps(e)} Wiederholungen, Bereich wechseln"><b>${reps(e)} Wdh.</b> ändern</button><button type="button" class="range" data-swap="${e.slot}" aria-expanded="${swapping === e.slot}" aria-label="${e.name} gegen eine andere Übung tauschen">Übung tauschen</button></div>
+      ${swapping === e.slot ? swapList(day, e) : ''}
       ${last ? `<p class="goal">Letztes Mal: ${lastText}${hint && `<br><b>${hint}</b>`}</p>` : ''}
       <div class="set heads"><span></span><span>kg</span><span>Wdh.</span><span>RIR</span><span></span></div>
       ${setsFor(state, day.key, e).map((s, n) => `<div class="set" data-ex="${e.id}" data-n="${n}"><span class="n">${n + 1}</span>
         ${field(e, n, 'kg', s.kg, 'Gewicht in kg', 'decimal', 6)}${field(e, n, 'reps', s.reps, 'Wiederholungen', 'numeric', 3)}${field(e, n, 'rir', s.rir, 'geschätzte RIR', 'numeric', 2)}
         <button type="button" class="ok" aria-pressed="${s.ok}" aria-label="${e.name}, Satz ${n + 1} erledigt"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7"/></svg></button></div>`).join('')}</article>`;
   }).join('');
+  const before = Object.entries(swappedSets(state, day)).map(([id, s]) => `${EXERCISES[id]?.name ?? 'Frühere Übung'} (${setWord(s.length)})`).join(', ');
   return `<header><button type="button" class="back" data-go="home">‹ Zurück</button><h1>${day.name}</h1><p class="sub" id="count"></p></header>
-    <main>${list}<button type="button" class="main" id="finish">Training beenden</button></main>`;
+    <main>${list}${before && `<p class="note before">Vor dem Tausch erledigt: ${before}</p>`}<button type="button" class="main" id="finish">Training beenden</button></main>`;
 }
 
 function planView(plan) {
@@ -69,8 +79,9 @@ const currentDay = () => createPlan(state).days.find(d => d.key === open);
 
 function updateCount() {
   const day = currentDay(), sets = day.exercises.flatMap(e => setsFor(state, day.key, e)), ok = sets.filter(s => s.ok).length;
+  const before = Object.keys(swappedSets(state, day)).length > 0;
   $('count').textContent = `${ok} von ${sets.length} Sätzen erledigt`;
-  $('finish').disabled = ok === 0;
+  $('finish').disabled = ok === 0 && !before;
 }
 
 function render() {
@@ -81,7 +92,7 @@ function render() {
   if (day) updateCount();
 }
 
-function go(to) { view = to; render(); scrollTo(0, 0); }
+function go(to) { view = to; swapping = null; render(); scrollTo(0, 0); }
 
 function changeSet(row, change) {
   const day = currentDay(), ex = day.exercises.find(e => e.id === row.dataset.ex);
@@ -103,9 +114,17 @@ document.addEventListener('click', ev => {
     save(); render();
     document.querySelector(`[data-set="${b.dataset.set}"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true });
   } else if (b.dataset.swap) {
-    swapExercise(state, currentDay().exercises.find(e => e.slot === b.dataset.swap));
-    save(); render();
+    swapping = swapping === b.dataset.swap ? null : b.dataset.swap;
+    render();
     document.querySelector(`[data-swap="${b.dataset.swap}"]`).focus({ preventScroll: true });
+  } else if (b.dataset.pick) {
+    const slot = swapping;
+    swapExercise(state, open, slot, b.dataset.pick);
+    swapping = null;
+    save(); render();
+    const button = document.querySelector(`[data-swap="${slot}"]`);
+    button.focus({ preventScroll: true });
+    button.closest('article').scrollIntoView({ block: 'nearest' });
   } else if (b.dataset.range) {
     const day = currentDay();
     switchRange(state, day.key, day.exercises.find(e => e.id === b.dataset.range));
