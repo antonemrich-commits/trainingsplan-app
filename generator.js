@@ -1,0 +1,85 @@
+import { EXERCISES, MUSCLES } from './exercises.js';
+
+const DAY = {
+  gkA: ['Ganzkörper A', 'squat bench row curlLying lateral pushdown calfStand crunch'],
+  gkB: ['Ganzkörper B', 'rdl pulldown incline legpress lateralCable curl reverse calfSeat'],
+  gkC: ['Ganzkörper C', 'hack chestpress chestrow thrust curlSeated lateral overhead curlIncline'],
+  okA: ['Oberkörper A', 'bench row ohp pulldown lateral reverse pushdown curl'],
+  okB: ['Oberkörper B', 'pullup incline chestrow fly lateralCable reverse overhead curlIncline'],
+  ukA: ['Unterkörper A', 'squat rdl legpress curlLying calfStand crunch'],
+  ukB: ['Unterkörper B', 'hack thrust legext curlSeated calfSeat legraise'],
+  pushA: ['Push A', 'bench ohp incline lateral pushdown'],
+  pushB: ['Push B', 'incline chestpress lateralCable fly overhead'],
+  pullA: ['Pull A', 'pullup row reverse curl'],
+  pullB: ['Pull B', 'pulldown chestrow reverse curlIncline'],
+};
+
+export const SPLITS = {
+  2: { name: 'Ganzkörper', days: [['Mo', 'gkA'], ['Do', 'gkB']] },
+  3: { name: 'Ganzkörper', days: [['Mo', 'gkA'], ['Mi', 'gkB'], ['Fr', 'gkC']] },
+  4: { name: 'Oberkörper / Unterkörper', days: [['Mo', 'okA'], ['Di', 'ukA'], ['Do', 'okB'], ['Fr', 'ukB']] },
+  5: { name: 'Oberkörper / Unterkörper + Push / Pull / Beine', days: [['Mo', 'okA'], ['Di', 'ukA'], ['Do', 'pushB'], ['Fr', 'pullB'], ['Sa', 'ukB']] },
+  6: { name: 'Push / Pull / Beine', days: [['Mo', 'pushA'], ['Di', 'pullA'], ['Mi', 'ukA'], ['Do', 'pushB'], ['Fr', 'pullB'], ['Sa', 'ukB']] },
+};
+
+// Zielsätze pro Muskel und Woche (indirekte Sätze zählen halb) und Obergrenze pro Einheit
+export const LEVELS = {
+  beginner: { name: 'Anfänger', target: 8, cap: 20 },
+  intermediate: { name: 'Fortgeschritten', target: 12, cap: 22 },
+  advanced: { name: 'Erfahren', target: 16, cap: 26 },
+};
+
+export const WEEKS = 6; // 5 Aufbauwochen + 1 Deload
+const RIR = [3, 3, 2, 2, 1];
+const MIN_SETS = 2, MAX_SETS = 4;
+
+export function weeklyVolume(days) {
+  const v = Object.fromEntries(MUSCLES.map(m => [m, 0]));
+  for (const d of days) for (const e of d.exercises) {
+    v[e.main] += e.sets;
+    for (const m of e.also) v[m] += e.sets / 2;
+  }
+  return v;
+}
+
+const total = d => d.exercises.reduce((n, e) => n + e.sets, 0);
+
+function basePlan(dayCount, level) {
+  const split = SPLITS[dayCount], { target, cap } = LEVELS[level] ?? {};
+  if (!split || !target) throw new RangeError(`Ungültige Auswahl: ${dayCount} Tage, ${level}`);
+  const days = split.days.map(([weekday, key]) => ({
+    weekday, name: DAY[key][0],
+    exercises: DAY[key][1].split(' ').map(id => ({ id, ...EXERCISES[id], sets: MIN_SETS })),
+  }));
+
+  // Isolationsübung streichen, wenn der Muskel auch ohne sie genug Sätze bekommt
+  for (const d of [...days].reverse()) for (const e of [...d.exercises].reverse()) {
+    if (!e.compound && weeklyVolume(days)[e.main] - e.sets >= target) d.exercises.splice(d.exercises.indexOf(e), 1);
+  }
+
+  // Sätze einzeln dorthin geben, wo der größte Rückstand zum Ziel ist
+  const full = new Set();
+  for (;;) {
+    const v = weeklyVolume(days);
+    const m = MUSCLES.filter(x => !full.has(x) && v[x] < target).sort((a, b) => v[a] - v[b])[0];
+    if (!m) break;
+    // Ohne eigene Übung im Plan (z. B. Gesäß bei 2 Tagen) zählen die mittrainierenden Übungen
+    const direct = days.some(d => d.exercises.some(e => e.main === m));
+    const pick = days.filter(d => total(d) < cap)
+      .flatMap(d => d.exercises.filter(e => (direct ? e.main === m : e.also.includes(m)) && e.sets < MAX_SETS).map(e => ({ d, e })))
+      .sort((a, b) => a.e.sets - b.e.sets || total(a.d) - total(b.d))[0];
+    if (pick) pick.e.sets++; else full.add(m);
+  }
+  return { split: split.name, days };
+}
+
+export function createPlan({ days, level = 'intermediate', week = 1 }) {
+  if (!Number.isInteger(week) || week < 1 || week > WEEKS) throw new RangeError(`Ungültige Woche: ${week}`);
+  const plan = basePlan(days, level), deload = week === WEEKS;
+  for (const d of plan.days) for (const e of d.exercises) {
+    if (deload) e.sets = Math.ceil(e.sets / 2);
+    // Isolationsübungen ermüden weniger und dürfen näher ans Muskelversagen
+    e.rir = deload ? 4 : Math.max(1, RIR[week - 1] - (e.compound ? 0 : 1));
+  }
+  return { ...plan, level, week, deload, volume: weeklyVolume(plan.days) };
+}
