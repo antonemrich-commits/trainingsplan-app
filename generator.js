@@ -2,7 +2,7 @@ import { EXERCISES, MUSCLES, ALTERNATIVES, GROUPS } from './exercises.js';
 
 const DAY = {
   gkA: ['Ganzkörper A', 'squat bench row curlSeated lateral overheadDumbbell calfStand crunch'],
-  gkB: ['Ganzkörper B', 'rdl pulldown incline legext lateralCable curlIncline reverse calfStand'],
+  gkB: ['Ganzkörper B', 'rdl pulldown incline legext lateralCable curlIncline reverse calfStand legraise'],
   gkC: ['Ganzkörper C', 'hack chestpress chestrow thrust curlSeated lateral overhead preacher'],
   // Bei 4 Tagen hat jeder Oberkörpertag einen Schwerpunkt, der am Anfang steht
   okA: ['Oberkörper: Brust', 'bench incline row fly reverse lateral overheadDumbbell preacher'],
@@ -29,7 +29,7 @@ export const SPLITS = {
 
 // Zielsätze pro Muskel und Woche (indirekte Sätze zählen halb) und Obergrenze pro Einheit
 export const LEVELS = {
-  beginner: { name: 'Anfänger', target: 8, cap: 20 },
+  beginner: { name: 'Anfänger', target: 8, cap: 21 },
   intermediate: { name: 'Fortgeschritten', target: 12, cap: 24 },
   advanced: { name: 'Erfahren', target: 16, cap: 26 },
 };

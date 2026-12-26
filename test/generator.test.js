@@ -11,7 +11,7 @@ test('jeder Plan hat die gewählte Zahl an Tagen und gültige Vorgaben', () => {
     const p = createPlan(o);
     assert.equal(p.days.length, o.days);
     for (const d of p.days) {
-      assert.ok(d.exercises.length >= 3 && d.exercises.length <= 8, JSON.stringify(o) + d.name);
+      assert.ok(d.exercises.length >= 3 && d.exercises.length <= 9, JSON.stringify(o) + d.name);
       assert.ok(d.exercises.reduce((n, e) => n + e.sets, 0) <= LEVELS[o.level].cap);
       assert.equal(new Set(d.exercises.map(e => e.id)).size, d.exercises.length);
       for (const e of d.exercises) assert.ok(e.sets >= 1 && e.sets <= 4 && e.rir >= 1 && e.rir <= 4 && e.reps[0] < e.reps[1]);
@@ -115,4 +115,8 @@ test('eine Übung steht nie doppelt an einem Tag', () => {
   assert.ok(ids[0].includes('lateralCable') && ids[2].includes('chinup') && ids[2].includes('chestrow'));
   const gkA = createPlan({ days: 2, swaps: { 'gkA-squat': 'dips' } }).days[0].exercises[0];
   assert.equal(gkA.id, 'squat');
+});
+
+test('Bauch kommt in jedem Plan an mindestens zwei Tagen vor', () => {
+  for (const o of all) assert.ok(createPlan(o).days.filter(d => d.exercises.some(e => e.main === 'Bauch')).length >= 2, JSON.stringify(o));
 });
