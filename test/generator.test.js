@@ -58,3 +58,11 @@ test('Wiederholungsbereiche wechseln je Zyklus und lassen sich selbst wählen', 
 test('kein Muskel bekommt mehr als 11 Sätze pro Einheit', () => {
   for (const o of all) for (const d of createPlan(o).days) for (const [m, v] of Object.entries(weeklyVolume([d]))) assert.ok(v <= 11, `${m} ${v} ${d.name}`);
 });
+
+test('bei 4 Tagen wiederholt sich keine Übung, der Schwerpunkt steht am Anfang', () => {
+  for (const level of Object.keys(LEVELS)) {
+    const { days } = createPlan({ days: 4, level }), ids = days.flatMap(d => d.exercises.map(e => e.id));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.deepEqual([days[0], days[2]].map(d => d.exercises.slice(0, 2).map(e => e.main)), [['Brust', 'Brust'], ['Rücken', 'Rücken']]);
+  }
+});

@@ -4,21 +4,23 @@ const DAY = {
   gkA: ['Ganzkörper A', 'squat bench row curlLying lateral pushdown calfStand crunch'],
   gkB: ['Ganzkörper B', 'rdl pulldown incline legpress lateralCable curl reverse calfSeat'],
   gkC: ['Ganzkörper C', 'hack chestpress chestrow thrust curlSeated lateral overhead curlIncline'],
-  okA: ['Oberkörper A', 'bench row ohp pulldown lateral reverse pushdown curl'],
-  okB: ['Oberkörper B', 'pullup incline chestrow fly lateralCable reverse overhead curlIncline'],
+  // Bei 4 Tagen hat jeder Oberkörpertag einen Schwerpunkt, der am Anfang steht
+  okA: ['Oberkörper: Brust', 'bench incline row fly reverse lateral pushdown curl'],
+  okB: ['Oberkörper: Rücken', 'pullup chestrow ohp chestpress facepull lateralCable overhead curlIncline'],
+  ok: ['Oberkörper', 'bench row ohp pulldown lateral reverse pushdown curl'],
   ukA: ['Unterkörper A', 'squat rdl legpress curlLying calfStand crunch'],
   ukB: ['Unterkörper B', 'hack thrust legext curlSeated calfSeat legraise'],
   pushA: ['Push A', 'bench ohp incline lateral pushdown'],
   pushB: ['Push B', 'incline chestpress lateralCable fly overhead'],
   pullA: ['Pull A', 'pullup row reverse curl'],
-  pullB: ['Pull B', 'pulldown chestrow reverse curlIncline'],
+  pullB: ['Pull B', 'pulldown chestrow facepull curlIncline'],
 };
 
 export const SPLITS = {
   2: { name: 'Ganzkörper', days: [['Mo', 'gkA'], ['Do', 'gkB']] },
   3: { name: 'Ganzkörper', days: [['Mo', 'gkA'], ['Mi', 'gkB'], ['Fr', 'gkC']] },
   4: { name: 'Oberkörper / Unterkörper', days: [['Mo', 'okA'], ['Di', 'ukA'], ['Do', 'okB'], ['Fr', 'ukB']] },
-  5: { name: 'Oberkörper / Unterkörper + Push / Pull / Beine', days: [['Mo', 'okA'], ['Di', 'ukA'], ['Do', 'pushB'], ['Fr', 'pullB'], ['Sa', 'ukB']] },
+  5: { name: 'Oberkörper / Unterkörper + Push / Pull / Beine', days: [['Mo', 'ok'], ['Di', 'ukA'], ['Do', 'pushB'], ['Fr', 'pullB'], ['Sa', 'ukB']] },
   6: { name: 'Push / Pull / Beine', days: [['Mo', 'pushA'], ['Di', 'pullA'], ['Mi', 'ukA'], ['Do', 'pushB'], ['Fr', 'pullB'], ['Sa', 'ukB']] },
 };
 

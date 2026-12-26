@@ -29,6 +29,7 @@ export const EXERCISES = {
   lateral: i('Seitheben mit Kurzhanteln', light, 'Seitliche Schulter'),
   lateralCable: i('Seitheben am Kabelzug', light, 'Seitliche Schulter'),
   reverse: i('Reverse Butterfly', machine, 'Hintere Schulter'),
+  facepull: i('Face Pulls', light, 'Hintere Schulter'),
   curl: i('Bizepscurls mit Kurzhanteln', light, 'Bizeps'),
   curlIncline: i('Schrägbankcurls', light, 'Bizeps'),
   pushdown: i('Trizepsdrücken am Kabelzug', light, 'Trizeps'),
