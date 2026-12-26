@@ -38,4 +38,35 @@ export const EXERCISES = {
   calfSeat: i('Wadenheben sitzend', machine, 'Waden'),
   crunch: i('Crunches am Kabelzug', light, 'Bauch'),
   legraise: i('Beinheben', light, 'Bauch'),
+
+  // Austausch für den nächsten Zyklus, siehe ALTERNATIVES
+  smithSquat: c('Kniebeugen an der Multipresse', free, 'Quadrizeps', 'Gesäß'),
+  lunge: c('Ausfallschritte', free, 'Quadrizeps', 'Gesäß'),
+  hyper: c('Rückenstrecken auf der Schrägbank', free, 'Gesäß', 'Beinbeuger'),
+  inclineSmith: c('Schrägbankdrücken an der Multipresse', free, 'Brust', 'Trizeps'),
+  dips: c('Dips', free, 'Brust', 'Trizeps'),
+  shoulderPress: c('Schulterpresse', machine, 'Seitliche Schulter', 'Trizeps'),
+  pulldownClose: c('Latzug mit engem Griff', free, 'Rücken', 'Bizeps'),
+  rowDumbbell: c('Einarmiges Kurzhantelrudern', free, 'Rücken', 'Bizeps', 'Hintere Schulter'),
+  tbar: c('T-Bar-Rudern', free, 'Rücken', 'Bizeps', 'Hintere Schulter'),
+  flyCable: i('Fliegende am Kabelzug', light, 'Brust'),
+  lateralMachine: i('Seitheben an der Maschine', machine, 'Seitliche Schulter'),
+  lateralIncline: i('Seitheben auf der Schrägbank', light, 'Seitliche Schulter'),
+  reverseCable: i('Reverse Flys am Kabelzug', light, 'Hintere Schulter'),
+  reverseDumbbell: i('Reverse Flys mit Kurzhanteln', light, 'Hintere Schulter'),
+  curlBar: i('Bizepscurls mit der SZ-Stange', light, 'Bizeps'),
+  curlCable: i('Bizepscurls am Kabelzug', light, 'Bizeps'),
+  french: i('French Press', light, 'Trizeps'),
+  overheadDumbbell: i('Trizepsstrecken über Kopf mit Kurzhantel', light, 'Trizeps'),
+  calfPress: i('Wadenheben an der Beinpresse', machine, 'Waden'),
+  crunchMachine: i('Bauchpresse', machine, 'Bauch'),
+};
+
+// In jedem zweiten Zyklus ersetzt die Alternative das Original. Gleicher Zielmuskel und gleiche Mithelfer,
+// damit die Wochensätze stimmen. Kniebeugen, Bankdrücken, Kreuzheben und Klimmzüge bleiben immer im Plan.
+export const ALTERNATIVES = {
+  hack: 'smithSquat', legpress: 'lunge', thrust: 'hyper', incline: 'inclineSmith', chestpress: 'dips', ohp: 'shoulderPress',
+  pulldown: 'pulldownClose', row: 'rowDumbbell', chestrow: 'tbar', fly: 'flyCable', lateral: 'lateralMachine', lateralCable: 'lateralIncline',
+  reverse: 'reverseCable', facepull: 'reverseDumbbell', curl: 'curlBar', curlIncline: 'curlCable', pushdown: 'french', overhead: 'overheadDumbbell',
+  calfStand: 'calfPress', crunch: 'crunchMachine',
 };

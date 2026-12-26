@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { restore, setsFor, saveSets, switchRange, finishDay, isDone, lastSets } from '../store.js';
+import { restore, setsFor, saveSets, switchRange, swapExercise, finishDay, isDone, lastSets } from '../store.js';
 import { createPlan } from '../generator.js';
 
 const tick = (s, day, kg = '60') => {
@@ -67,4 +67,23 @@ test('Deload zählt nicht als letztes Mal, Bereichswechsel behält erledigte Sä
   assert.deepEqual(after.reps, [5, 8]);
   assert.equal(setsFor(s, day.key, after)[0].kg, '80');
   assert.notEqual(setsFor(s, day.key, after)[1].kg, sets[1].kg);
+});
+
+test('getauschte Übung gilt bis zum Zyklusende und lässt sich zurücktauschen', () => {
+  const s = restore({ days: 2, week: 6 }), row = () => createPlan(s).days[0].exercises.find(e => e.slot === 'row');
+  swapExercise(s, row());
+  assert.equal(row().id, 'rowDumbbell');
+  swapExercise(s, row());
+  assert.equal(row().id, 'row');
+  for (const d of createPlan(s).days) { tick(s, d); finishDay(s, d.key); }
+  assert.deepEqual([s.cycle, s.swaps, s.ranges], [2, {}, {}]);
+  assert.equal(row().id, 'rowDumbbell');
+});
+
+test('nach dem Tauschen gehen abgehakte Sätze nicht verloren', () => {
+  const s = restore({}), day = createPlan(s).days[0], incline = day.exercises.find(e => e.id === 'incline');
+  saveSets(s, day.key, 'incline', setsFor(s, day.key, incline).map(x => ({ ...x, kg: '20', ok: true })));
+  swapExercise(s, incline);
+  assert.ok(finishDay(s, day.key));
+  assert.equal(s.log[0].sets.incline[0].kg, '20');
 });

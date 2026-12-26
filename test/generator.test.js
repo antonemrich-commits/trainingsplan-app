@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlan, weeklyVolume, SPLITS, LEVELS, WEEKS } from '../generator.js';
-import { EXERCISES } from '../exercises.js';
+import { EXERCISES, ALTERNATIVES } from '../exercises.js';
 
 const all = [];
 for (const days of Object.keys(SPLITS).map(Number)) for (const level of Object.keys(LEVELS)) for (let week = 1; week <= WEEKS; week++) all.push({ days, level, week });
@@ -64,5 +64,18 @@ test('bei 4 Tagen wiederholt sich keine Übung, der Schwerpunkt steht am Anfang'
     const { days } = createPlan({ days: 4, level }), ids = days.flatMap(d => d.exercises.map(e => e.id));
     assert.equal(new Set(ids).size, ids.length);
     assert.deepEqual([days[0], days[2]].map(d => d.exercises.slice(0, 2).map(e => e.main)), [['Brust', 'Brust'], ['Rücken', 'Rücken']]);
+  }
+});
+
+test('neuer Zyklus tauscht Übungen, Grundübungen und Wochensätze bleiben', () => {
+  for (const [a, b] of Object.entries(ALTERNATIVES)) for (const k of ['main', 'also', 'compound']) assert.deepEqual(EXERCISES[a][k], EXERCISES[b][k], `${a} ${b}`);
+  for (const o of all) {
+    const one = createPlan({ ...o, cycle: 1 }), two = createPlan({ ...o, cycle: 2 });
+    assert.deepEqual(two.volume, one.volume);
+    const names = p => new Set(p.days.flatMap(d => d.exercises.map(e => e.id)));
+    const kept = [...names(one)].filter(id => names(two).has(id));
+    assert.ok(kept.length < names(one).size / 2 + 1, JSON.stringify([o, kept]));
+    for (const id of ['squat', 'bench', 'rdl', 'pullup']) assert.equal(names(two).has(id), names(one).has(id));
+    assert.deepEqual(names(createPlan({ ...o, cycle: 3 })), names(one));
   }
 });

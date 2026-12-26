@@ -1,7 +1,7 @@
 import { createPlan, rangeIndex, SPLITS, LEVELS, WEEKS } from './generator.js';
 import { suggest } from './progress.js';
 
-const START = { days: 4, level: 'intermediate', week: 1, cycle: 1, ranges: {}, done: {}, drafts: {}, log: [] };
+const START = { days: 4, level: 'intermediate', week: 1, cycle: 1, ranges: {}, swaps: {}, done: {}, drafts: {}, log: [] };
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 // Übernimmt nur gültige Werte, damit ein alter oder kaputter Speicherstand die App nie blockiert
@@ -12,6 +12,7 @@ export function restore(saved) {
   if (Number.isInteger(s.week) && s.week >= 1 && s.week <= WEEKS) out.week = s.week;
   if (Number.isInteger(s.cycle) && s.cycle >= 1) out.cycle = s.cycle;
   if (isObject(s.ranges)) out.ranges = Object.fromEntries(Object.entries(s.ranges).filter(([, v]) => Number.isInteger(v) && v >= 0));
+  if (isObject(s.swaps)) out.swaps = Object.fromEntries(Object.entries(s.swaps).filter(([, v]) => typeof v === 'boolean'));
   if (isObject(s.done)) out.done = Object.fromEntries(Object.entries(s.done).filter(([, v]) => Array.isArray(v)));
   if (isObject(s.drafts)) out.drafts = s.drafts;
   if (Array.isArray(s.log)) out.log = s.log.filter(l => isObject(l) && isObject(l.sets));
@@ -52,6 +53,11 @@ export function switchRange(state, key, ex) {
   if (draft?.[ex.id]) draft[ex.id] = draft[ex.id].map(s => (s?.ok ? s : null));
 }
 
+// Übung gegen ihre Alternative tauschen, gilt bis zum Ende des Zyklus
+export function swapExercise(state, ex) {
+  state.swaps[ex.slot] = ex.id === ex.slot;
+}
+
 export function saveSets(state, key, id, sets) {
   (state.drafts[draftId(state, key)] ??= {})[id] = sets;
 }
@@ -59,10 +65,13 @@ export function saveSets(state, key, id, sets) {
 // Speichert die abgehakten Sätze. Sind alle Tage erledigt, beginnt die nächste Woche.
 export function finishDay(state, key, at = Date.now()) {
   const plan = createPlan(state), day = plan.days.find(d => d.key === key), sets = {};
-  for (const ex of day.exercises) {
-    const ok = setsFor(state, key, ex).filter(s => s.ok).map(({ kg, reps, rir }) => ({ kg, reps, rir }));
-    if (ok.length) sets[ex.id] = ok;
-  }
+  const add = (id, list) => {
+    const ok = list.filter(s => s?.ok).map(({ kg, reps, rir }) => ({ kg, reps, rir }));
+    if (ok.length) sets[id] = ok;
+  };
+  // Auch abgehakte Sätze einer Übung mitnehmen, die danach getauscht wurde
+  for (const [id, list] of Object.entries(state.drafts[draftId(state, key)] ?? {})) add(id, list);
+  for (const ex of day.exercises) add(ex.id, setsFor(state, key, ex));
   if (!Object.keys(sets).length) return false;
   const old = entryOf(state, key);
   if (old) old.sets = sets;
@@ -71,7 +80,7 @@ export function finishDay(state, key, at = Date.now()) {
   if (!isDone(state, key)) (state.done[state.week] ??= []).push(key);
   if (plan.days.every(d => isDone(state, d.key))) {
     if (state.week < WEEKS) state.week++;
-    else Object.assign(state, { week: 1, cycle: state.cycle + 1, done: {}, drafts: {} });
+    else Object.assign(state, { week: 1, cycle: state.cycle + 1, ranges: {}, swaps: {}, done: {}, drafts: {} });
   }
   return true;
 }

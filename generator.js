@@ -1,4 +1,4 @@
-import { EXERCISES, MUSCLES } from './exercises.js';
+import { EXERCISES, MUSCLES, ALTERNATIVES } from './exercises.js';
 
 const DAY = {
   gkA: ['Ganzkörper A', 'squat bench row curlLying lateral pushdown calfStand crunch'],
@@ -79,10 +79,14 @@ function basePlan(dayCount, level) {
 // Welcher Wiederholungsbereich gilt: eigene Wahl, sonst Wechsel mit jedem Zyklus
 export const rangeIndex = (ex, cycle, choice) => (choice ?? cycle - 1) % ex.ranges.length;
 
-export function createPlan({ days, level = 'intermediate', week = 1, cycle = 1, ranges = {} }) {
+export function createPlan({ days, level = 'intermediate', week = 1, cycle = 1, ranges = {}, swaps = {} }) {
   if (!Number.isInteger(week) || week < 1 || week > WEEKS) throw new RangeError(`Ungültige Woche: ${week}`);
   const plan = basePlan(days, level), deload = week === WEEKS;
   for (const d of plan.days) for (const e of d.exercises) {
+    // slot ist der feste Platz im Plan, id die Übung, die dort in diesem Zyklus steht
+    e.slot = e.id;
+    e.swappable = Object.hasOwn(ALTERNATIVES, e.slot);
+    if (e.swappable && (swaps[e.slot] ?? cycle % 2 === 0)) Object.assign(e, EXERCISES[ALTERNATIVES[e.slot]], { id: ALTERNATIVES[e.slot] });
     if (deload) e.sets = Math.ceil(e.sets / 2);
     e.reps = e.ranges[rangeIndex(e, cycle, ranges[e.id])];
     // Isolationsübungen ermüden weniger, leichte Gewichte brauchen mehr Anstrengung: beide näher ans Muskelversagen
